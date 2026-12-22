@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#020503" />
+  <title>A4R Payment Apps :: Download Portal</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #020503;
+      color: #d7ffe6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background-image:
+        linear-gradient(rgba(0, 255, 136, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 136, 0.04) 1px, transparent 1px),
+        radial-gradient(circle at 50% 42%, rgba(0, 255, 136, 0.14), rgba(2, 5, 3, 0.92) 68%);
+      background-size: 28px 28px, 28px 28px, 100% 100%;
+      background-attachment: fixed;
+    }
+
+    /* Full-screen Matrix rain canvas */
+    #matrix-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.16;
+      pointer-events: none;
+    }
+
+    /* Full-screen subtle CRT scanlines + vignette */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.72) 100%),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 2px,
+          rgba(0, 0, 0, 0.2) 3px
+        );
+    }
+
+    /* Main terminal card */
+    #a4r-hacker-box {
+      position: relative;
+      z-index: 2;
+      max-width: 680px;
+      width: 100%;
+      margin: auto;
+      padding: 0;
+      background: rgba(4, 9, 6, 0.94);
+      background-image:
+        linear-gradient(rgba(0, 255, 110, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 110, 0.05) 1px, transparent 1px),
+        radial-gradient(circle at 50% 0%, rgba(0, 255, 110, 0.16), transparent 62%);
+      background-size: 24px 24px, 24px 24px, 100% 100%;
+      border: 1px solid rgba(0, 255, 110, 0.48);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 0 36px rgba(0, 255, 110, 0.18), inset 0 0 24px rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(4px);
+    }
+
+    /* Moving scanline effect inside card */
+    #a4r-hacker-box::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 255, 110, 0.07) 50%,
+        transparent 100%
+      );
+      pointer-events: none;
+      animation: a4r-scan 5s linear infinite;
+    }
+
+    /* Top terminal bar */
+    #a4r-hacker-box .a4r-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px;
+      background: rgba(0, 24, 12, 0.94);
+      border-bottom: 1px solid rgba(0, 255, 110, 0.32);
+      font-size: 12px;
+      color: #69f0ae;
+    }
+
+    #a4r-hacker-box .a4r-dots {
+      display: flex;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    #a4r-hacker-box .a4r-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    #a4r-hacker-box .a4r-dot-r { background: #ff5f56; }
+    #a4r-hacker-box .a4r-dot-y { background: #ffbd2e; }
+    #a4r-hacker-box .a4r-dot-g { background: #27c93f; }
+
+    #a4r-hacker-box .a4r-term-path {
+      letter-spacing: 0.4px;
+      opacity: 0.92;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Main content area */
+    #a4r-hacker-box .a4r-body {
+      position: relative;
+      z-index: 2;
+      padding: 44px 28px 36px;
+      text-align: center;
+    }
+
+    #a4r-hacker-box .a4r-badge {
+      display: inline-block;
+      padding: 5px 13px;
+      margin-bottom: 20px;
+      font-size: 11px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #00ff88;
+      border: 1px solid rgba(0, 255, 136, 0.42);
+      border-radius: 999px;
+      background: rgba(0, 255, 136, 0.08);
+    }
+
+    #a4r-hacker-box .a4r-live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: #00ff88;
+      box-shadow: 0 0 8px #00ff88;
+      vertical-align: middle;
+      animation: a4r-pulse 1.5s infinite;
+    }
+
+    #a4r-hacker-box .a4r-title {
+      margin: 0 0 14px;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: #00ff88;
+      text-shadow: 0 0 12px rgba(0, 255, 136, 0.55), 0 0 28px rgba(0, 255, 136, 0.25);
+      line-height: 1.25;
+    }
+
+    #a4r-hacker-box .a4r-cursor {
+      display: inline-block;
+      color: #00ff88;
+      animation: a4r-blink 1s step-end infinite;
+    }
+
+    #a4r-hacker-box .a4r-sub {
+      margin: 0 auto 30px;
+      max-width: 480px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #9be8bd;
+      letter-spacing: 0.4px;
+    }
+
+    /* Download buttons stack */
+    #a4r-hacker-box .a4r-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    #a4r-hacker-box a.a4r-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      padding: 15px 22px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      text-decoration: none;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    #a4r-hacker-box a.a4r-btn svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    /* MediaFire button */
+    #a4r-hacker-box a.a4r-btn-mf {
+      background: linear-gradient(135deg, rgba(0, 174, 255, 0.16), rgba(0, 255, 136, 0.12));
+      border: 1.5px solid #00e5ff;
+      color: #7df2ff;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.18);
+    }
+
+    #a4r-hacker-box a.a4r-btn-mf:hover {
+      background: #00e5ff;
+      color: #031218;
+      transform: translateY(-2px);
+      box-shadow: 0 0 26px rgba(0, 229, 255, 0.65);
+    }
+
+    /* GitHub button */
+    #a4r-hacker-box a.a4r-btn-gh {
+      background: linear-gradient(135deg, rgba(0, 255, 136, 0.16), rgba(0, 100, 50, 0.18));
+      border: 1.5px solid #00ff88;
+      color: #8cffc6;
+      box-shadow: 0 0 16px rgba(0, 255, 136, 0.18);
+    }
+
+    #a4r-hacker-box a.a4r-btn-gh:hover {
+      background: #00ff88;
+      color: #03150b;
+      transform: translateY(-2px);
+      box-shadow: 0 0 26px rgba(0, 255, 136, 0.65);
+    }
+
+    /* Bottom terminal note */
+    #a4r-hacker-box .a4r-footer {
+      margin-top: 28px;
+      padding-top: 15px;
+      border-top: 1px dashed rgba(0, 255, 136, 0.26);
+      font-size: 11px;
+      color: #5bc98c;
+      letter-spacing: 0.6px;
+    }
+
+    @keyframes a4r-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    @keyframes a4r-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    @keyframes a4r-scan {
+      0% { top: -100%; }
+      100% { top: 100%; }
+    }
+
+    @media (max-width: 480px) {
+      body {
+        padding: 16px 12px;
+      }
+      #a4r-hacker-box .a4r-body {
+        padding: 32px 16px 26px;
+      }
+      #a4r-hacker-box .a4r-title {
+        font-size: 24px;
+      }
+      #a4r-hacker-box .a4r-sub {
+        font-size: 12px;
+        margin-bottom: 24px;
+      }
+      #a4r-hacker-box a.a4r-btn {
+        font-size: 13px;
+        padding: 13px 16px;
+      }
+      #a4r-hacker-box .a4r-term-path {
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrix-canvas" aria-hidden="true"></canvas>
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <main id="a4r-hacker-box">
+    <div class="a4r-topbar">
+      <div class="a4r-dots">
+        <span class="a4r-dot a4r-dot-r"></span>
+        <span class="a4r-dot a4r-dot-y"></span>
+        <span class="a4r-dot a4r-dot-g"></span>
+      </div>
+      <span class="a4r-term-path">root@a4r:~$ ./download_apps</span>
+    </div>
+
+    <div class="a4r-body">
+      <div class="a4r-badge">
+        <span class="a4r-live-dot"></span>System Online
+      </div>
+
+      <h1 class="a4r-title">A4R Payment Apps<span class="a4r-cursor">_</span></h1>
+
+      <p class="a4r-sub">
+        [ ACCESS GRANTED ] :: Niche diye gaye kisi bhi button par click karke app download karein.
+      </p>
+
+      <div class="a4r-btn-group">
+        <a class="a4r-btn a4r-btn-mf" href="https://www.mediafire.com/folder/f9adbfpsxse8e/Release_Apps.apk" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Download from MediaFire</span>
+        </a>
+
+        <a class="a4r-btn a4r-btn-gh" href="https://github.com/Ashadkhans/Apps_release_.apk" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.59.23 2.76.11 3.05.74.8 1.18 1.83 1.18 3.09 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"></path>
+          </svg>
+          <span>Download from GitHub</span>
+        </a>
+      </div>
+
+      <div class="a4r-footer">
+        // A4R_PORTAL :: MEDIAFIRE / GITHUB MIRRORS
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var canvas = document.getElementById("matrix-canvas");
+      if (!canvas || !canvas.getContext) return;
+
+      var ctx = canvas.getContext("2d");
+      var chars = "01A4R786#$%@*<>/{}[]ABCDEF";
+      var fontSize = 14;
+      var drops = [];
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        var columns = Math.floor(canvas.width / fontSize);
+        drops = [];
+        for (var i = 0; i < columns; i++) {
+          drops[i] = Math.floor(Math.random() * -25);
+        }
+      }
+
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      setInterval(function () {
+        ctx.fillStyle = "rgba(2, 5, 3, 0.08)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#00ff88";
+        ctx.font = fontSize + "px monospace";
+
+        for (var i = 0; i < drops.length; i++) {
+          var ch = chars.charAt(Math.floor(Math.random() * chars.length));
+          ctx.fillText(ch, i * fontSize, drops[i] * fontSize);
+          if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+          drops[i]++;
+        }
+      }, 60);
+    })();
+  </script>
+</body>
+</html>
